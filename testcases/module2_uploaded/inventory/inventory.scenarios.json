@@ -1,0 +1,75 @@
+{
+  "feature": "inventory",
+  "source_type": "module2_uploaded",
+  "source_format": "xlsx",
+  "scenario_count": 1,
+  "scenarios": [
+    {
+      "id": "ASTRA-INV-001",
+      "title": "Search inventory by item",
+      "feature": "inventory",
+      "page": "Login",
+      "priority": "medium",
+      "preconditions": [],
+      "steps": [
+        {
+          "action": "goto",
+          "target": "Navigate application",
+          "page": "Login",
+          "step_number": "1"
+        },
+        {
+          "action": "fill",
+          "target": "Fill Username",
+          "page": "Login",
+          "step_number": "2"
+        },
+        {
+          "action": "fill",
+          "target": "Fill Password",
+          "page": "Login",
+          "step_number": "3"
+        },
+        {
+          "action": "click",
+          "target": "Click Inventory Tab",
+          "page": "Login",
+          "step_number": "4"
+        },
+        {
+          "action": "click",
+          "target": "Click Search Inventory",
+          "page": "Login",
+          "step_number": "5"
+        },
+        {
+          "action": "fill",
+          "target": "Fill Item Number",
+          "page": "Login",
+          "value": "9999",
+          "value_source": "spreadsheet_test_data",
+          "step_number": "6"
+        },
+        {
+          "action": "click",
+          "target": "Click Search Button",
+          "page": "Login",
+          "step_number": "7"
+        },
+        {
+          "action": "verify",
+          "target": "Verify Search Results",
+          "page": "Login",
+          "step_number": "8",
+          "expected": "Results displayed"
+        }
+      ],
+      "expected_result": "Results displayed",
+      "source_sheet": "Sheet",
+      "credential_profile": "default"
+    }
+  ],
+  "source_file_name": "racpad_codegen_sample.xlsx",
+  "source_mode": "auto",
+  "normalization_warnings": []
+}

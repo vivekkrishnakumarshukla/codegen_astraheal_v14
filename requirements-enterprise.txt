@@ -1,0 +1,4 @@
+# Mandatory enterprise additions for full enterprise mode.
+# The platform-specific startup scripts install this through requirements.txt.
+prometheus-client>=0.20,<1
+langfuse>=2.0,<3

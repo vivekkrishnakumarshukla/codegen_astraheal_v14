@@ -1,0 +1,22 @@
+schema_version: astraheal.framework-profile/v3
+name: enterprise-nested-playwright
+priority: 500
+match:
+  architecture: enterprise
+architecture:
+  preserve_nested_test_root: true
+  preserve_module_boundaries: true
+  preserve_tsconfig_aliases: true
+  preserve_custom_fixtures: true
+  preserve_test_data_contract: true
+generation:
+  learn_module_from_existing_specs: true
+  learn_existing_specs_as_orchestration_blueprints: true
+  reuse_custom_fixture_and_data_loader: true
+  preserve_existing_helper_service_api_layers: true
+  ambiguous_module_requires_human_target: true
+quality_gates:
+  require_target_runtime_preflight: true
+  require_runner_discovery_validation: true
+  require_alias_consistency: true
+  require_no_hardcoded_credentials: true

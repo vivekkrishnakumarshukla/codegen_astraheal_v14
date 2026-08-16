@@ -1,0 +1,6 @@
+{
+  "expected_files": ["sampletest.spec.ts", "SampletestPage.ts", "SampletestPage.objects.ts"],
+  "expected_methods": ["openHome", "openForms"],
+  "expected_locators": ["getByRole", "getByTestId"],
+  "expected_steps": ["Open application", "Open Forms", "Verify Forms page"]
+}

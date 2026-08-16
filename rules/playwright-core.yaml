@@ -1,0 +1,130 @@
+schema_version: astraheal.codegen-rules/v1
+name: playwright-core
+priority: 100
+scope: all_playwright_frameworks
+principles:
+  - learn_before_generate
+  - reuse_before_create
+  - framework_architecture_is_source_of_truth
+  - browser_evidence_before_selector_guessing
+  - validate_before_keep
+  - human_approval_for_framework_foundation_changes
+spec_rules:
+  preserve_existing_runner: true
+  preserve_existing_fixture_imports: true
+  preserve_existing_path_aliases: true
+  no_raw_locator_in_spec_when_page_layer_exists: true
+  no_hardcoded_credentials: true
+  no_wait_for_timeout: true
+  user_named_spec_is_authoritative: true
+  one_feature_input_per_user_named_spec_default: true
+  split_scenarios_only_when_explicitly_requested: true
+  test_steps_must_preserve_source_order: true
+page_rules:
+  reuse_existing_page_class_first: true
+  reuse_existing_method_first: true
+  create_method_in_existing_semantic_page_when_missing: true
+  create_new_page_only_when_no_existing_page_owns_the_behavior: true
+  inherit_existing_base_page_when_present: true
+locator_rules:
+  reuse_existing_locator_first: true
+  intelligence_engine: qa_pipeline/agents/phase3_reuse_aware_codegen/locator_intelligence.py
+  preferred_order:
+    - getByTestId
+    - getByRole_accessible_name
+    - getByLabel
+    - stable_application_id
+    - getByPlaceholder
+    - getByAltText
+    - getByTitle
+    - stable_href_or_custom_data_attribute
+    - getByText
+    - stable_css_contract
+    - xpath_with_browser_evidence_only
+  candidate_policy:
+    discover_multiple_candidates: true
+    rank_by_stability: true
+    reject_probable_dynamic_ids: true
+    reject_generated_css_classes_when_alternative_exists: true
+    reject_positional_nth_as_primary: true
+    prefer_highest_ranked_approved_semantic_candidate: true
+    do_not_downgrade_proven_role_testid_label_to_text_or_css: true
+    browser_proven_fallbacks_only: true
+    snapshot_refs_are_transient_only: true
+    never_persist_mcp_snapshot_ref: true
+  live_acceptance:
+    require_count_exactly_one: true
+    require_exact_intended_element_identity: true
+    require_visible: true
+    require_enabled_for_interactive_actions: true
+    require_playwright_actionability_trial_for_interactive_actions: true
+    require_actual_interaction_via_generated_test: true
+  deterministic_recovery:
+    trigger_only_after_locator_related_live_failure: true
+    preserve_fast_path_for_passing_tests: true
+    scan_all_frames: true
+    traverse_open_shadow_dom: true
+    down_up_lazy_scroll_sweep: true
+    scan_nested_scroll_containers: true
+    scoped_locator_before_positional: true
+    prefer_stable_parent_testid_or_id: true
+    prefer_semantic_parent_role_and_text: true
+    dynamic_dom_crawler_is_secondary_fallback: true
+  mcp:
+    prefer_accessibility_snapshot: true
+    prefer_browser_generate_locator_when_available: true
+  require_mcp_or_codegen_evidence_for_brittle_selector: true
+  never_duplicate_semantically_equivalent_locator: true
+  never_inline_locator_in_spec_when_page_layer_exists: true
+source_write_rules:
+  prefer_typescript_over_emitted_javascript: true
+  never_modify_generated_js_when_ts_twin_exists: true
+  never_modify_node_modules: true
+  never_modify_reports_or_cache: true
+framework_foundation_files:
+  proposal_only_without_human_approval:
+    - package.json
+    - package-lock.json
+    - playwright.config.ts
+    - playwright.config.js
+    - tsconfig.json
+    - cucumber.js
+    - cucumber.mjs
+    - cucumber.config.js
+    - global-setup.ts
+    - global-teardown.ts
+    - '**/base.page.ts'
+    - '**/test-fixture.ts'
+    - '**/reporters/**'
+validation:
+  skip_playwright_list_before_mandatory_live_execution: true
+  playwright_list_for_diagnostics_or_no_live_execution: true
+  require_typescript_check_when_available: true
+  require_import_resolution_check: true
+  require_architecture_guard: true
+  rollback_on_validation_failure: false
+  retain_generated_files_on_validation_failure: true
+  require_explicit_user_rollback: true
+security:
+  credentials_only_from_existing_secure_loader_or_environment: true
+  never_write_secrets_to_generated_source: true
+  redact_secret_like_values_in_reports: true
+faithfulness_guardrails:
+  live_aut_must_remain_under_test: true
+  forbid_synthetic_html_aut_replacement_unless_explicitly_requested: true
+  forbid_broad_route_fulfill_as_false_pass_repair: true
+  forbid_page_set_content_as_live_aut_substitute: true
+  normalized_scenario_ids_must_match_exactly: true
+  do_not_convert_real_execution_failure_into_mocked_pass: true
+execution_contract:
+  execute_generated_after_creation: true
+  keep_only_if_live_execution_passes: true
+  repair_with_live_browser_evidence_before_manual_rollback_offer: true
+  max_ai_repair_attempts: 1
+  new_locator_requires_existing_framework_evidence_or_live_browser_evidence: true
+runtime_profile:
+  common_profile_file: .astraheal/runtime-profile.json
+  auth_state_directory: .astraheal/auth
+  routes_may_be_persisted: true
+  raw_password_must_not_be_written_to_profile_or_generated_source: true
+  prefer_playwright_storage_state_for_authenticated_grounding: true

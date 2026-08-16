@@ -1,0 +1,22 @@
+schema_version: astraheal.framework-profile/v3
+name: page-object-model-playwright
+priority: 300
+match:
+  architecture: pom
+architecture:
+  page_layer_required: true
+  locator_ownership: page_class
+  method_ownership: page_class
+  spec_owns_orchestration_only: true
+generation:
+  reuse_page_class_first: true
+  reuse_method_first: true
+  reuse_locator_first: true
+  create_new_page_only_when_no_semantic_owner_exists: true
+  preserve_page_transitions: true
+  learn_existing_specs_as_blueprints: true
+quality_gates:
+  no_raw_locator_in_spec: true
+  skip_playwright_list_before_mandatory_live_execution: true
+  playwright_list_for_diagnostics_or_no_live_execution: true
+  require_target_runtime_preflight: true

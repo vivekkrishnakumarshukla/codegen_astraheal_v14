@@ -1,0 +1,27 @@
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "01-astra-codegen-agent"
+version = "1.4.14"
+description = "Standalone CLI-only AstraHeal codegen agent with Codex CLI and Playwright MCP integration"
+requires-python = ">=3.11,<3.14"
+dependencies = [
+  "pydantic>=2.7,<3", "python-dotenv>=1.0,<2", "requests>=2.32,<3", "PyYAML>=6,<7", "json5>=0.9,<1",
+  "pypdf>=4.2,<6", "python-docx>=1.1,<2", "openpyxl>=3.1,<4", "xlrd>=2.0,<3",
+  "playwright>=1.52,<2", "langchain>=1.0,<2", "langgraph>=1.0,<2",
+  "langgraph-checkpoint-sqlite>=3.0,<4", "langsmith>=0.3,<1",
+  "prometheus-client>=0.20,<1", "langfuse>=2.0,<3", "keyring>=25,<26"
+]
+
+[project.scripts]
+astra-codegen = "astra_cli.cli:main"
+astra-evaluate = "astra_eval.cli:main"
+
+[tool.setuptools]
+packages = {find = {include = ["astra_cli*", "qa_pipeline*", "astra_eval*"]}}
+
+[project.optional-dependencies]
+codegraph = ["graphifyy>=0.9,<1"]
+evaluation = ["deepeval>=4.1,<5", "ragas>=0.4,<1", "rapidfuzz>=3.9,<4"]

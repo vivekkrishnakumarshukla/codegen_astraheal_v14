@@ -1,0 +1,308 @@
+{
+  "feature": "demoqasite",
+  "source_type": "module2_uploaded",
+  "source_format": "xlsx",
+  "scenario_count": 5,
+  "scenarios": [
+    {
+      "id": "TC_HOMEPAGE_001",
+      "title": "Verify page loads successfully",
+      "feature": "demoqasite",
+      "page": "Home",
+      "priority": "medium",
+      "preconditions": [],
+      "steps": [
+        {
+          "action": "click",
+          "target": "Open the DemoQA homepage",
+          "page": "Home",
+          "step_number": "Open the DemoQA homepage",
+          "expected": "Homepage loads without error and menu options are visible demoqa.",
+          "walkthrough": {
+            "step_index": 1,
+            "original_step": "Open the DemoQA homepage",
+            "action": "click",
+            "ok": false,
+            "status": "no_verified_locator",
+            "confidence": 0.35,
+            "message": "Deterministic accessible-name, label, placeholder, role and action matching selected the strongest live DOM element.",
+            "locator_validation": [
+              {
+                "strategy": "role",
+                "value": "Elements",
+                "scope_value": "",
+                "frame_selector": "",
+                "stability_score": 103,
+                "stability_kind": "role",
+                "instability_reasons": [],
+                "count": 1,
+                "matches_selected": true,
+                "visible": true,
+                "enabled": true,
+                "editable": null,
+                "actionable": true,
+                "approved": true,
+                "durable_expression": "page.getByRole(\"link\", { name: \"Elements\", exact: true })"
+              },
+              {
+                "strategy": "scoped_id",
+                "value": "Elements",
+                "scope_value": "#root",
+                "frame_selector": "",
+                "stability_score": 100,
+                "stability_kind": "scoped_id",
+                "instability_reasons": [],
+                "count": 1,
+                "matches_selected": true,
+                "visible": true,
+                "enabled": true,
+                "editable": null,
+                "actionable": true,
+                "approved": true,
+                "durable_expression": "page.locator(\"#root\").getByRole(\"link\", { name: \"Elements\", exact: true })"
+              },
+              {
+                "strategy": "css",
+                "value": "a[href=\"/elements\"]",
+                "scope_value": "",
+                "frame_selector": "",
+                "stability_score": 84,
+                "stability_kind": "href",
+                "instability_reasons": [],
+                "count": 1,
+                "matches_selected": true,
+                "visible": true,
+                "enabled": true,
+                "editable": null,
+                "actionable": true,
+                "approved": true,
+                "durable_expression": "page.locator(\"a[href=\\\"/elements\\\"]\")"
+              },
+              {
+                "strategy": "text",
+                "value": "Elements",
+                "scope_value": "",
+                "frame_selector": "",
+                "stability_score": 80,
+                "stability_kind": "text",
+                "instability_reasons": [],
+                "count": 1,
+                "matches_selected": false,
+                "visible": true,
+                "enabled": true,
+                "editable": null,
+                "actionable": null,
+                "approved": false,
+                "durable_expression": "page.getByText(\"Elements\", { exact: true })"
+              }
+            ],
+            "inserted_actions": []
+          }
+        },
+        {
+          "action": "verify",
+          "target": "Homepage loads without error and menu options are visible demoqa.",
+          "page": "Home",
+          "gherkin_keyword": "Then"
+        }
+      ],
+      "expected_result": "Homepage loads without error and menu options are visible demoqa.",
+      "source_sheet": "Sheet",
+      "credential_profile": "default"
+    },
+    {
+      "id": "TC_HOMEPAGE_002",
+      "title": "Verify title of the page",
+      "feature": "demoqasite",
+      "page": "Home",
+      "priority": "medium",
+      "preconditions": [],
+      "steps": [
+        {
+          "action": "click",
+          "target": "Open the homepage and check the browser title",
+          "page": "Home",
+          "step_number": "Open the homepage and check the browser title",
+          "expected": "Page title is displayed correctly as DemoQA/demosite demoqa.",
+          "walkthrough": {
+            "step_index": 1,
+            "original_step": "Open the homepage and check the browser title",
+            "action": "click",
+            "ok": false,
+            "status": "no_verified_locator",
+            "confidence": 0.35,
+            "message": "Deterministic accessible-name, label, placeholder, role and action matching selected the strongest live DOM element.",
+            "locator_validation": [
+              {
+                "strategy": "role",
+                "value": "Elements",
+                "scope_value": "",
+                "frame_selector": "",
+                "stability_score": 103,
+                "stability_kind": "role",
+                "instability_reasons": [],
+                "count": 1,
+                "matches_selected": true,
+                "visible": true,
+                "enabled": true,
+                "editable": null,
+                "actionable": true,
+                "approved": true,
+                "durable_expression": "page.getByRole(\"link\", { name: \"Elements\", exact: true })"
+              },
+              {
+                "strategy": "scoped_id",
+                "value": "Elements",
+                "scope_value": "#root",
+                "frame_selector": "",
+                "stability_score": 100,
+                "stability_kind": "scoped_id",
+                "instability_reasons": [],
+                "count": 1,
+                "matches_selected": true,
+                "visible": true,
+                "enabled": true,
+                "editable": null,
+                "actionable": true,
+                "approved": true,
+                "durable_expression": "page.locator(\"#root\").getByRole(\"link\", { name: \"Elements\", exact: true })"
+              },
+              {
+                "strategy": "css",
+                "value": "a[href=\"/elements\"]",
+                "scope_value": "",
+                "frame_selector": "",
+                "stability_score": 84,
+                "stability_kind": "href",
+                "instability_reasons": [],
+                "count": 1,
+                "matches_selected": true,
+                "visible": true,
+                "enabled": true,
+                "editable": null,
+                "actionable": true,
+                "approved": true,
+                "durable_expression": "page.locator(\"a[href=\\\"/elements\\\"]\")"
+              },
+              {
+                "strategy": "text",
+                "value": "Elements",
+                "scope_value": "",
+                "frame_selector": "",
+                "stability_score": 80,
+                "stability_kind": "text",
+                "instability_reasons": [],
+                "count": 1,
+                "matches_selected": false,
+                "visible": true,
+                "enabled": true,
+                "editable": null,
+                "actionable": null,
+                "approved": false,
+                "durable_expression": "page.getByText(\"Elements\", { exact: true })"
+              }
+            ],
+            "inserted_actions": []
+          }
+        },
+        {
+          "action": "verify",
+          "target": "Page title is displayed correctly as DemoQA/demosite demoqa.",
+          "page": "Home",
+          "gherkin_keyword": "Then"
+        }
+      ],
+      "expected_result": "Page title is displayed correctly as DemoQA/demosite demoqa.",
+      "source_sheet": "Sheet",
+      "credential_profile": "default"
+    },
+    {
+      "id": "TC_HOMEPAGE_003",
+      "title": "Verify main navigation links are visible",
+      "feature": "demoqasite",
+      "page": "Home",
+      "priority": "medium",
+      "preconditions": [],
+      "steps": [
+        {
+          "action": "click",
+          "target": "Open the homepage",
+          "page": "Home",
+          "step_number": "Open the homepage",
+          "expected": "Menu items like Elements, Forms, Alerts, Widgets, Interactions, and Book Store Application are visible demoqa."
+        },
+        {
+          "action": "verify",
+          "target": "Menu items like Elements, Forms, Alerts, Widgets, Interactions, and Book Store Application are visible demoqa.",
+          "page": "Home",
+          "gherkin_keyword": "Then"
+        }
+      ],
+      "expected_result": "Menu items like Elements, Forms, Alerts, Widgets, Interactions, and Book Store Application are visible demoqa.",
+      "source_sheet": "Sheet",
+      "credential_profile": "default"
+    },
+    {
+      "id": "TC_HOMEPAGE_004",
+      "title": "Verify Elements link works",
+      "feature": "demoqasite",
+      "page": "Home",
+      "priority": "medium",
+      "preconditions": [],
+      "steps": [
+        {
+          "action": "click",
+          "target": "Click on Elements",
+          "page": "Home",
+          "step_number": "Click on Elements",
+          "expected": "User is navigated to the Elements section/page."
+        },
+        {
+          "action": "verify",
+          "target": "User is navigated to the Elements section/page.",
+          "page": "Home",
+          "gherkin_keyword": "Then"
+        }
+      ],
+      "expected_result": "User is navigated to the Elements section/page.",
+      "source_sheet": "Sheet",
+      "credential_profile": "default"
+    },
+    {
+      "id": "TC_HOMEPAGE_005",
+      "title": "Verify Forms link works",
+      "feature": "demoqasite",
+      "page": "Home",
+      "priority": "medium",
+      "preconditions": [],
+      "steps": [
+        {
+          "action": "click",
+          "target": "Click on Forms",
+          "page": "Home",
+          "step_number": "Click on Forms",
+          "expected": "User is navigated to the Forms section/page."
+        },
+        {
+          "action": "verify",
+          "target": "User is navigated to the Forms section/page.",
+          "page": "Home",
+          "gherkin_keyword": "Then"
+        }
+      ],
+      "expected_result": "User is navigated to the Forms section/page.",
+      "source_sheet": "Sheet",
+      "credential_profile": "default"
+    }
+  ],
+  "source_file_name": "TestCaseID-Scenario-Steps-ExpectedResult.xlsx",
+  "source_mode": "auto",
+  "normalization_warnings": [],
+  "walkthrough": {
+    "completed_at": "2026-08-16T17:50:20.108064+00:00",
+    "provider": "deterministic",
+    "model": "",
+    "ready_for_generation": false,
+    "report_file": ".qa-cache\\functional_walkthrough\\demoqasite\\latest.json"
+  }
+}

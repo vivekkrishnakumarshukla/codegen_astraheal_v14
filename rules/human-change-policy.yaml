@@ -1,0 +1,57 @@
+schema_version: astraheal.human-change-policy/v2
+name: framework-foundation-change-policy
+default: deny_without_explicit_approval
+principle: discovered_framework_contract_controls_test_scoped_write_locations
+auto_writable_when_discovered_contract_allows:
+  - '<discovered-test-root>/**/*.spec.ts'
+  - '<discovered-test-root>/**/*.test.ts'
+  - '<discovered-page-root>/**/*.ts when a page/action layer exists'
+  - '<discovered-locator-root>/**/*.ts when locator_ownership=locator_repository'
+  - '<discovered-test-data-root>/**/* when the existing framework uses external test data'
+  - '<discovered-feature-root>/**/*.feature when native Cucumber runtime already exists'
+  - '<discovered-step-definition-root>/**/*.ts when native Cucumber runtime already exists'
+  - 'src/test/specs/<module>/**/*.spec.ts for RACPAD'
+  - 'src/main/pages/<module>/**/*.ts for RACPAD'
+  - 'src/test/resources/testData/<module>/**/* for RACPAD'
+proposal_only:
+  - package.json
+  - package-lock.json
+  - npm-shrinkwrap.json
+  - playwright.config.ts
+  - playwright.config.js
+  - playwright.config.mts
+  - playwright.config.mjs
+  - tsconfig.json
+  - cucumber.js
+  - cucumber.mjs
+  - cucumber.cjs
+  - cucumber.config.js
+  - global-setup.ts
+  - global-teardown.ts
+  - '**/base.page.ts'
+  - '**/BasePage.ts'
+  - '**/base.fixture.ts'
+  - '**/test-fixture.ts'
+  - '**/world.ts when introducing or changing the framework-wide World contract'
+  - '**/reporters/**'
+  - cucumber.json
+  - cucumber.yaml
+  - cucumber.yml
+  - cucumber.config.ts
+  - .cucumberrc
+  - .cucumberrc.json
+  - '<discovered-cucumber-world-root>/**/*'
+  - '<discovered-cucumber-hook-root>/**/*'
+never_auto_write:
+  - node_modules/**
+  - reports/**
+  - test-results/**
+  - playwright-report/**
+  - coverage/**
+  - dist/**
+  - build/**
+  - .git/**
+  - .qa-cache/**
+  - .aiqa-history/backups/**
+  - '**/*.js when a same-stem .ts source exists'
+approval_token: FRAMEWORK_UPDATE_APPROVED

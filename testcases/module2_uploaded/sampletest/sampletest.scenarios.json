@@ -1,0 +1,34 @@
+{
+  "feature": "sampletest",
+  "source_type": "module2_uploaded",
+  "source_format": "plain_steps",
+  "scenario_count": 1,
+  "scenarios": [
+    {
+      "id": "TC1",
+      "title": "Verify homepage loads",
+      "feature": "sampletest",
+      "page": "Home",
+      "priority": "medium",
+      "preconditions": [],
+      "steps": [
+        {
+          "action": "click",
+          "target": "Open the homepage",
+          "page": "Home"
+        },
+        {
+          "action": "verify",
+          "target": "Homepage loads successfully",
+          "page": "Home",
+          "gherkin_keyword": "Then"
+        }
+      ],
+      "expected_result": "Homepage loads successfully",
+      "credential_profile": "default"
+    }
+  ],
+  "source_file_name": "tests.txt",
+  "source_mode": "auto",
+  "normalization_warnings": []
+}

@@ -1,0 +1,78 @@
+schema_version: astraheal.framework-profile/v3
+name: racpad-enterprise-playwright
+priority: 1000
+match:
+  required_paths:
+    - src/main/pages
+    - src/test/specs
+    - src/test/resources/fixtures
+    - src/test/resources/testData
+    - src/main/config/environment.ts
+  required_tsconfig_aliases:
+    - '@pages/*'
+    - '@fixtures/*'
+    - '@testData/*'
+    - '@config/*'
+architecture:
+  language: typescript
+  spec_dir: src/test/specs/{module}
+  page_dirs:
+    - src/main/pages/{module}
+    - src/main/pages/shared
+  fixture_dir: src/test/resources/fixtures/{module}
+  data_loader_dir: src/test/resources/data-loader/{module}
+  test_data_dir: src/test/resources/testData/{module}
+  test_suite_dir: src/test/resources/testSuites/{module}
+  config_dir: src/main/config
+  base_page_dir: src/main/ui_base
+  locator_ownership: page_class
+  method_ownership: page_class
+  test_project_model: immediate_child_directory_under_spec_root
+  module_source: existing_child_directory
+  import_style: tsconfig_alias
+  source_extension: .ts
+  forbidden_write_extension_when_ts_twin_exists: .js
+generation:
+  spec_filename: '{user_spec_name}.spec.ts'
+  preserve_custom_fixture: true
+  prefer_testDetails_when_dominant_in_module: true
+  prefer_existing_test_fixture_when_dominant_in_module: true
+  prefer_existing_yaml_data_contract: true
+  prefer_existing_environment_resolvers: true
+  prefer_existing_login_page: true
+  do_not_create_separate_pageobjects_folder: true
+  reuse_base_page_helpers: true
+  learn_existing_specs_as_orchestration_blueprints: true
+  preserve_returned_page_object_transitions: true
+  block_legacy_single_page_generation_for_multi_page_flow: true
+  prefer_composite_methods_over_replaying_low_level_steps: true
+  allowed_support_creation_roots:
+    - src/main/pages/{module}
+    - src/test/resources/testData/{module}
+    - src/test/resources/testSuites/{module}
+  shared_page_creation_requires_human_approval: true
+bdd:
+  mode: detect
+  native_cucumber_only_when_runtime_exists: true
+  when_runtime_missing: proposal_only
+  never_add_cucumber_dependency_without_human_approval: true
+quality_gates:
+  require_spec_under_module_project: true
+  require_no_raw_locator_in_spec: true
+  require_no_new_hard_waits: true
+  require_no_new_hardcoded_credentials: true
+  require_alias_consistency: true
+  require_typescript_source_only: true
+  require_reuse_report: true
+  require_multi_page_call_graph_when_detected: true
+  skip_playwright_list_before_mandatory_live_execution: true
+  playwright_list_for_diagnostics_or_no_live_execution: true
+human_proposal_topics:
+  - stale_js_beside_typescript
+  - duplicate_playwright_config
+  - missing_or_misaligned_tsconfig_aliases
+  - cucumber_runtime_addition
+  - base_page_change
+  - fixture_contract_change
+  - reporter_change
+  - package_dependency_change

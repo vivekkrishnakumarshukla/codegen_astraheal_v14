@@ -1,0 +1,22 @@
+schema_version: astraheal.framework-profile/v3
+name: layered-page-object-playwright
+priority: 400
+match:
+  architecture: layered_pom
+architecture:
+  page_layer_required: true
+  locator_ownership: locator_repository
+  method_ownership: page_class
+  spec_owns_orchestration_only: true
+generation:
+  reuse_existing_locator_repository: true
+  never_create_duplicate_locator_layer: true
+  new_locator_goes_to_semantic_existing_locator_file: true
+  page_method_consumes_locator_repository: true
+  preserve_multi_page_transitions: true
+quality_gates:
+  no_raw_locator_in_spec: true
+  warn_locator_declared_directly_in_page_when_repository_exists: true
+  skip_playwright_list_before_mandatory_live_execution: true
+  playwright_list_for_diagnostics_or_no_live_execution: true
+  require_target_runtime_preflight: true

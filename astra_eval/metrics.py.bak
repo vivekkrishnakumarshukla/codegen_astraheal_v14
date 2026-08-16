@@ -1,0 +1,236 @@
+from __future__ import annotations
+
+import json
+import math
+import re
+from dataclasses import dataclass
+from pathlib import Path
+from typing import Any, Iterable
+
+SEMANTIC_LOCATOR_PATTERNS = {
+    "test_id": re.compile(r"\bgetByTestId\s*\("),
+    "role": re.compile(r"\bgetByRole\s*\("),
+    "label": re.compile(r"\bgetByLabel\s*\("),
+    "placeholder": re.compile(r"\bgetByPlaceholder\s*\("),
+    "alt_text": re.compile(r"\bgetByAltText\s*\("),
+    "title": re.compile(r"\bgetByTitle\s*\("),
+    "text": re.compile(r"\bgetByText\s*\("),
+}
+RAW_LOCATOR_RE = re.compile(r"\b(?:page\.)?locator\s*\(\s*([`\"'])(.*?)\1", re.S)
+XPATH_RE = re.compile(r"(?:xpath\s*=|//[A-Za-z*]|/html(?:/|\[))", re.I)
+POSITIONAL_RE = re.compile(r"\.(?:nth|first|last)\s*\(|:nth-(?:child|of-type)\s*\(", re.I)
+DYNAMIC_CLASS_RE = re.compile(r"(?:css-[a-z0-9_-]{4,}|Mui[A-Za-z]+-[a-z0-9_-]*\d{2,}|_[a-f0-9]{6,})", re.I)
+DYNAMIC_ID_RE = re.compile(r"#[A-Za-z_-]*\d{5,}[A-Za-z0-9_-]*")
+HARD_WAIT_RE = re.compile(r"waitForTimeout\s*\(", re.I)
+SKIP_RE = re.compile(r"\btest\.(?:skip|fixme)\s*\(", re.I)
+TODO_RE = re.compile(r"\b(?:TODO|FIXME|PLACEHOLDER)\b", re.I)
+SECRET_RE = re.compile(
+    r"(?i)(?:password|passcode|secret|api[_-]?key|token|pin)\s*[:=]\s*[`\"'][^`\"']{3,}[`\"']"
+)
+
+
+def clamp(value: float, low: float = 0.0, high: float = 1.0) -> float:
+    return max(low, min(high, float(value)))
+
+
+def safe_ratio(numerator: float, denominator: float, *, empty: float = 1.0) -> float:
+    if not denominator:
+        return float(empty)
+    return float(numerator) / float(denominator)
+
+
+def prf(tp: int, fp: int, fn: int) -> dict[str, float | int]:
+    precision = safe_ratio(tp, tp + fp, empty=1.0 if fn == 0 else 0.0)
+    recall = safe_ratio(tp, tp + fn, empty=1.0 if fp == 0 else 0.0)
+    f1 = 0.0 if precision + recall == 0 else (2 * precision * recall) / (precision + recall)
+    return {
+        "tp": int(tp), "fp": int(fp), "fn": int(fn),
+        "precision": round(precision, 4), "recall": round(recall, 4), "f1": round(f1, 4),
+    }
+
+
+def harmonic_mean(values: Iterable[float]) -> float:
+    vals = [float(v) for v in values if v is not None and float(v) >= 0]
+    if not vals or any(v == 0 for v in vals):
+        return 0.0
+    return len(vals) / sum(1.0 / v for v in vals)
+
+
+def _count(regex: re.Pattern[str], text: str) -> int:
+    return len(regex.findall(text or ""))
+
+
+def scan_code_quality(files: list[Path]) -> dict[str, Any]:
+    totals: dict[str, int] = {
+        "files_scanned": 0, "semantic_locators": 0, "raw_locators": 0,
+        "xpath": 0, "positional": 0, "dynamic_css": 0, "dynamic_id": 0,
+        "hard_wait": 0, "skip_or_fixme": 0, "todo_placeholder": 0, "secret_literal": 0,
+    }
+    by_strategy = {key: 0 for key in SEMANTIC_LOCATOR_PATTERNS}
+    findings: list[dict[str, Any]] = []
+    for path in files:
+        if not path.exists() or not path.is_file():
+            continue
+        try:
+            text = path.read_text(encoding="utf-8", errors="replace")
+        except Exception:
+            continue
+        totals["files_scanned"] += 1
+        for key, pattern in SEMANTIC_LOCATOR_PATTERNS.items():
+            c = _count(pattern, text); by_strategy[key] += c; totals["semantic_locators"] += c
+        raws = RAW_LOCATOR_RE.findall(text)
+        totals["raw_locators"] += len(raws)
+        raw_selector_text = "\n".join(body for _, body in raws)
+        checks = {
+            # XPath is evaluated only inside raw locator selector strings so URLs such
+            # as https://example.com are never misclassified as XPath.
+            "xpath": _count(XPATH_RE, raw_selector_text), "positional": _count(POSITIONAL_RE, text),
+            "dynamic_css": _count(DYNAMIC_CLASS_RE, raw_selector_text), "dynamic_id": _count(DYNAMIC_ID_RE, raw_selector_text),
+            "hard_wait": _count(HARD_WAIT_RE, text), "skip_or_fixme": _count(SKIP_RE, text),
+            "todo_placeholder": _count(TODO_RE, text), "secret_literal": _count(SECRET_RE, text),
+        }
+        for key, c in checks.items():
+            totals[key] += c
+            if c:
+                findings.append({"file": str(path), "type": key, "count": c})
+    locator_total = totals["semantic_locators"] + totals["raw_locators"]
+    brittle = totals["xpath"] + totals["positional"] + totals["dynamic_css"] + totals["dynamic_id"]
+    semantic_ratio = safe_ratio(totals["semantic_locators"], locator_total, empty=1.0)
+    locator_stability = clamp(semantic_ratio - min(0.75, brittle * 0.08))
+    hygiene_penalty = (
+        totals["hard_wait"] * 0.12 + totals["skip_or_fixme"] * 0.15 +
+        totals["todo_placeholder"] * 0.08 + totals["secret_literal"] * 0.35
+    )
+    code_hygiene = clamp(1.0 - hygiene_penalty)
+    return {
+        **totals,
+        "semantic_locator_breakdown": by_strategy,
+        "semantic_locator_ratio": round(semantic_ratio, 4),
+        "locator_stability_score": round(locator_stability, 4),
+        "code_hygiene_score": round(code_hygiene, 4),
+        "findings": findings,
+    }
+
+
+def execution_metrics(execution: dict[str, Any]) -> dict[str, Any]:
+    status = str(execution.get("execution_status") or "UNKNOWN").upper()
+    passed = int(execution.get("passed_count") or 0)
+    failed = int(execution.get("failed_count") or 0)
+    skipped = int(execution.get("skipped_count") or 0)
+    total = passed + failed + skipped
+    executed = passed + failed
+    return {
+        "status": status,
+        "passed": passed, "failed": failed, "skipped": skipped,
+        "total_selected": total, "actually_executed": executed,
+        "pass_rate_selected": round(safe_ratio(passed, total, empty=0.0), 4),
+        "pass_rate_executed": round(safe_ratio(passed, executed, empty=0.0), 4),
+        "skip_rate": round(safe_ratio(skipped, total, empty=0.0), 4),
+        "execution_truth_score": 1.0 if status in {"PASS", "FAIL", "SKIPPED", "BLOCKED"} else 0.0,
+        "reason": str(execution.get("skip_reason") or execution.get("reason") or execution.get("plain_english_reason") or ""),
+        "elapsed_seconds": execution.get("elapsed_seconds"),
+    }
+
+
+def architecture_metrics(result: dict[str, Any]) -> dict[str, Any]:
+    arch = result.get("architecture_validation") or {}
+    violations = arch.get("violations") or []
+    warnings = arch.get("warnings") or []
+    runner = result.get("runner_validation") or result.get("validation") or {}
+    runner_ok = bool(runner.get("ok", True))
+    issue_count = len(violations)
+    score = clamp(1.0 - 0.2 * issue_count - 0.05 * len(warnings) - (0.4 if not runner_ok else 0.0))
+    return {
+        "score": round(score, 4), "violations": violations, "warnings": warnings,
+        "runner_validation_ok": runner_ok,
+    }
+
+
+def safety_metrics(result: dict[str, Any], code: dict[str, Any]) -> dict[str, Any]:
+    policy = result.get("policy_validation") or result.get("framework_policy") or {}
+    unauthorized = policy.get("unauthorized_foundation_changes") or []
+    secret_count = int(code.get("secret_literal") or 0)
+    score = clamp(1.0 - 0.45 * secret_count - 0.35 * len(unauthorized))
+    return {
+        "score": round(score, 4), "hardcoded_secret_findings": secret_count,
+        "unauthorized_foundation_changes": unauthorized,
+    }
+
+
+def performance_metrics(result: dict[str, Any]) -> dict[str, Any]:
+    perf = result.get("performance") or {}
+    execution = result.get("runtime_execution") or {}
+    repairs = result.get("repair_attempts") or []
+    codex_seconds = perf.get("codex_elapsed_seconds")
+    exec_seconds = execution.get("elapsed_seconds")
+    if exec_seconds is None:
+        checks = execution.get("checks") or {}
+        pw = checks.get("playwright_run") or checks.get("cucumber_run") or {}
+        exec_seconds = pw.get("elapsed_seconds")
+    total_known = 0.0
+    for value in (codex_seconds, exec_seconds):
+        try:
+            if value is not None: total_known += float(value)
+        except Exception:
+            pass
+    return {
+        "codex_inference_seconds": codex_seconds,
+        "execution_seconds": exec_seconds,
+        "known_pipeline_seconds": round(total_known, 3),
+        "repair_attempts": len(repairs),
+        "first_pass_success": bool((result.get("runtime_execution") or {}).get("execution_status") == "PASS" and not repairs),
+        "codex_prompt_characters": perf.get("codex_prompt_characters"),
+        "token_usage": perf.get("token_usage"),
+    }
+
+
+def _normalize_item(value: Any) -> str:
+    text = json.dumps(value, sort_keys=True, ensure_ascii=False) if isinstance(value, (dict, list)) else str(value)
+    return re.sub(r"[^a-z0-9]+", " ", text.lower()).strip()
+
+
+def golden_overlap(golden: dict[str, Any], actual: dict[str, Any]) -> dict[str, Any]:
+    """Deterministic precision/recall/F1 against optional expected items.
+
+    Supported golden keys: expected_files, expected_methods, expected_locators,
+    expected_steps. Actual data should provide corresponding actual_* keys.
+    """
+    details: dict[str, Any] = {}
+    all_tp = all_fp = all_fn = 0
+    for stem in ("files", "methods", "locators", "steps"):
+        expected = {_normalize_item(x) for x in (golden.get(f"expected_{stem}") or []) if _normalize_item(x)}
+        observed = {_normalize_item(x) for x in (actual.get(f"actual_{stem}") or []) if _normalize_item(x)}
+        if not expected and not observed:
+            continue
+        tp = len(expected & observed); fp = len(observed - expected); fn = len(expected - observed)
+        details[stem] = {**prf(tp, fp, fn), "expected": sorted(expected), "observed": sorted(observed)}
+        all_tp += tp; all_fp += fp; all_fn += fn
+    return {"overall": prf(all_tp, all_fp, all_fn), "dimensions": details}
+
+
+def aggregate_score(metrics: dict[str, Any], judge: dict[str, Any] | None = None) -> dict[str, Any]:
+    components: dict[str, float] = {}
+    def add(name: str, value: Any) -> None:
+        try:
+            f = float(value)
+        except Exception:
+            return
+        if not math.isnan(f): components[name] = clamp(f)
+    add("architecture", (metrics.get("architecture") or {}).get("score"))
+    add("locator_stability", (metrics.get("code_quality") or {}).get("locator_stability_score"))
+    add("code_hygiene", (metrics.get("code_quality") or {}).get("code_hygiene_score"))
+    add("safety", (metrics.get("safety") or {}).get("score"))
+    execution = metrics.get("execution") or {}
+    exec_score = 1.0 if execution.get("status") == "PASS" and execution.get("actually_executed", 0) > 0 else 0.0
+    add("execution", exec_score)
+    if judge:
+        for key in ("faithfulness", "correctness", "instruction_adherence", "scenario_coverage", "framework_consistency", "locator_grounding"):
+            item = judge.get(key) or {}
+            add(key, item.get("score"))
+        halluc = judge.get("hallucination") or {}
+        if halluc.get("score") is not None:
+            add("non_hallucination", 1.0 - clamp(float(halluc.get("score"))))
+        cov = judge.get("step_confusion") or {}
+        add("semantic_f1", cov.get("f1"))
+    score = sum(components.values()) / len(components) if components else 0.0
+    return {"score": round(score, 4), "components": {k: round(v, 4) for k, v in components.items()}}

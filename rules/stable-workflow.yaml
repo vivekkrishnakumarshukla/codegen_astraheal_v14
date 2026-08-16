@@ -1,0 +1,94 @@
+schema_version: astraheal.stable-workflow/v1
+name: codegen-stable-operator-contract
+normal_workflow:
+  windows:
+    - scripts/setup.cmd
+    - scripts/configure.cmd
+    - scripts/generate.cmd
+  powershell:
+    - scripts/setup.ps1
+    - scripts/configure.ps1
+    - scripts/generate.ps1
+  bash:
+    - scripts/setup.sh
+    - scripts/configure.sh
+    - scripts/generate.sh
+configuration:
+  required_before_normal_generation: true
+  runtime_profile: .astraheal/runtime-profile.json
+  auth_storage_state: .astraheal/auth/default.storage-state.json
+  auth_capture_flag: --capture-auth
+  login_free_does_not_require_auth_state: true
+  prepares_target_dependencies_once: true
+  prepares_target_chromium_once: true
+naming:
+  explicit_spec_name_flag: --spec-name
+  default_spec_name_source: --feature
+  scenario_id_must_not_be_spec_filename: true
+  group_input_scenarios_in_user_named_spec: true
+  new_generic_support_files_derive_from_user_spec: true
+  existing_reusable_support_files_are_never_renamed: true
+execution:
+  live_execution_required: true
+  execute_exact_user_named_spec_immediately_after_fast_guard: true
+  redundant_playwright_list_before_live_run: false
+  max_ai_repair_attempts: 1
+  rollback_after_final_failure: false
+  retain_failed_generated_files: true
+  explicit_user_rollback_required: true
+  pending_rollback_manifest: .astraheal/pending-rollback.json
+  execution_status_values: [PASS, FAIL, SKIPPED]
+  process_exit_zero_is_not_enough_for_pass: true
+  all_selected_tests_skipped_is_not_pass: true
+  skip_annotation_reason_must_be_reported: true
+  rollback_command: scripts/rollback.cmd
+console:
+  compact_summary_only: true
+  full_metadata_to_artifacts: true
+compatibility_guards:
+  preserve_playwright_runtime_identity: true
+  preserve_locator_intelligence: true
+  preserve_framework_flavor_detection: true
+  preserve_racpad_rules: true
+  preserve_cucumber_hybrid_support: true
+  preserve_real_cucumber_layout: true
+  preserve_cucumber_world_hooks: true
+  preserve_cucumber_transpilation_contract: true
+  deterministic_cucumber_scenario_fidelity_guard: true
+  deterministic_duplicate_step_expression_guard: true
+  complex_framework_real_repo_validation: true
+  preserve_schema_free_testcase_intake: true
+  preserve_framework_update_approval_gate: true
+
+performance:
+  codex_primary_single_browser_intelligence_pass: true
+  stream_backend_activity: true
+  heartbeat_seconds: 8
+  compact_codex_prompt: true
+  clean_git_fast_snapshot: true
+  conservative_backup_for_dirty_or_non_git_repo: true
+  execute_before_full_audit_packaging: true
+  full_metadata_after_execution_only: true
+  deterministic_locator_regrounding_only_after_failure: true
+  passing_tests_do_not_pay_for_full_dom_sweep: true
+reliability:
+  locator_failure_recovery_preserves_v142_rigor: true
+  all_frames_and_open_shadow_dom: true
+  down_up_lazy_scroll_and_nested_containers: true
+  prove_uniqueness_visibility_enabled_actionability: true
+  scoped_locator_before_positional_fallback: true
+  simple_failure_reason_and_fix_on_final_failure: true
+  truthful_playwright_test_level_outcome: true
+  real_aut_fidelity_guard_rejects_synthetic_false_pass: true
+  normalized_scenario_contract_guard: true
+  locator_provenance_prefers_strongest_approved_semantic_candidate: true
+  optional_branded_chrome_strategy_without_config_file_edit: true
+browser_strategies:
+  default: standard
+  standard_preserves_v148_behavior: true
+  chrome_opt_in_uses_branded_google_chrome: true
+  cdp_opt_in_for_mcp_grounding: true
+  no_stealth_or_fingerprint_bypass: true
+provider:
+  primary: codex_cli
+  compatibility_generator_only_for_simple_fallback: true

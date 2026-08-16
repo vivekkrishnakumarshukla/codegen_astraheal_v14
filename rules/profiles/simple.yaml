@@ -1,0 +1,22 @@
+schema_version: astraheal.framework-profile/v3
+name: simple-playwright
+priority: 100
+match:
+  architecture: simple
+architecture:
+  preserve_discovered_test_dir: true
+  page_layer_required: false
+  locator_ownership: spec
+  import_style: preserve_existing
+generation:
+  do_not_invent_pom: true
+  allow_idiomatic_playwright_locators_in_spec: true
+  preserve_existing_fixtures_if_any: true
+  preserve_existing_config_projects: true
+  one_feature_input_per_user_named_spec_default: true
+quality_gates:
+  require_target_runtime_preflight: true
+  skip_playwright_list_before_mandatory_live_execution: true
+  playwright_list_for_diagnostics_or_no_live_execution: true
+  require_no_hard_waits: true
+  require_no_hardcoded_credentials: true

@@ -1,0 +1,229 @@
+from __future__ import annotations
+
+import json
+import re
+import subprocess
+import sys
+from datetime import datetime, timezone
+from pathlib import Path
+from typing import Any
+
+from astra_cli.contracts import unwrap
+from .codex_judge import judge as codex_judge
+from .metrics import (
+    aggregate_score, architecture_metrics, execution_metrics, golden_overlap,
+    performance_metrics, safety_metrics, scan_code_quality,
+)
+from .reporting import write_reports
+from .standard_adapters import availability, deepeval_note, ragas_note, run_deepeval, run_ragas
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+def _now() -> str:
+    return datetime.now(timezone.utc).isoformat()
+
+
+def _load_json(path: Path) -> dict[str, Any]:
+    data = json.loads(path.read_text(encoding="utf-8"))
+    if not isinstance(data, dict): raise ValueError(f"Expected JSON object: {path}")
+    return data
+
+
+def _find_handoff(feature: str, explicit: str = "") -> Path:
+    if explicit:
+        p = Path(explicit).expanduser().resolve()
+        if not p.exists(): raise FileNotFoundError(f"Evaluation handoff does not exist: {p}")
+        return p
+    p = ROOT / "artifacts" / "handoffs" / f"{feature}-generation-handoff.json"
+    if p.exists(): return p
+    candidates = sorted((ROOT / "artifacts" / "handoffs").glob("*-generation-handoff.json"), key=lambda x: x.stat().st_mtime, reverse=True)
+    if feature:
+        for item in candidates:
+            if feature.lower() in item.name.lower(): return item
+    if candidates: return candidates[0]
+    raise FileNotFoundError("No generation handoff found. Run Codegen generation first or pass --handoff.")
+
+
+def _walk_result(payload: dict[str, Any]) -> dict[str, Any]:
+    cur = unwrap(payload)
+    for _ in range(6):
+        if not isinstance(cur, dict): break
+        if any(k in cur for k in ("runtime_execution", "changed_files", "attempted_changed_files", "architecture_plan")):
+            return cur
+        nxt = next((cur.get(k) for k in ("payload", "result", "data") if isinstance(cur.get(k), dict)), None)
+        if nxt is None: break
+        cur = nxt
+    return cur if isinstance(cur, dict) else {}
+
+
+def _changed_paths(result: dict[str, Any], framework: Path) -> list[Path]:
+    rels = result.get("changed_files") or result.get("attempted_changed_files") or result.get("source_files") or []
+    paths: list[Path] = []
+    for rel in rels:
+        p = Path(str(rel))
+        if not p.is_absolute(): p = framework / p
+        if p.suffix.lower() in {".ts", ".tsx", ".js", ".mjs", ".cjs", ".feature"} and p.exists(): paths.append(p.resolve())
+    return sorted(set(paths))
+
+
+def _read_files(paths: list[Path], *, limit: int = 80000) -> str:
+    out: list[str] = []; used = 0
+    for path in paths:
+        try: text = path.read_text(encoding="utf-8", errors="replace")
+        except Exception: continue
+        chunk = f"\n===== FILE: {path} =====\n{text}\n"
+        remaining = limit - used
+        if remaining <= 0: break
+        out.append(chunk[:remaining]); used += min(len(chunk), remaining)
+    return "".join(out)
+
+
+def _reference_text(result: dict[str, Any], source: str = "") -> str:
+    parts: list[str] = []
+    if source:
+        p = Path(source).expanduser().resolve()
+        if p.exists() and p.suffix.lower() in {".txt", ".md", ".feature", ".csv", ".json"}:
+            parts.append(p.read_text(encoding="utf-8", errors="replace")[:30000])
+    plan = result.get("architecture_plan") or {}
+    scenarios = plan.get("scenarios") or plan.get("scenario_plans") or []
+    if scenarios: parts.append(json.dumps(scenarios, indent=2, ensure_ascii=False, default=str)[:30000])
+    naming = plan.get("generation_naming") or {}
+    if naming: parts.append("Naming contract:\n" + json.dumps(naming, indent=2, default=str))
+    return "\n\n".join(parts) or "No explicit source text was available; evaluate against the architecture plan and generated artifact evidence only."
+
+
+def _framework_context(result: dict[str, Any]) -> str:
+    plan = result.get("architecture_plan") or {}
+    compact = {
+        "framework_family": plan.get("framework_family"), "runner_mode": plan.get("runner_mode"),
+        "module": plan.get("module"), "framework_contract": plan.get("framework_contract"),
+        "reuse_plan": plan.get("reuse_plan") or plan.get("scenario_plans"),
+    }
+    return json.dumps(compact, indent=2, ensure_ascii=False, default=str)[:26000]
+
+
+def _extract_actual_for_golden(result: dict[str, Any], files: list[Path]) -> dict[str, Any]:
+    actual_files = [p.name for p in files]
+    methods: set[str] = set(); locators: set[str] = set(); steps: set[str] = set()
+    method_re = re.compile(r"\b(?:async\s+)?([A-Za-z_$][\w$]*)\s*\([^)]*\)\s*\{")
+    locator_re = re.compile(r"\b(getBy(?:Role|TestId|Label|Text|Placeholder|AltText|Title)|locator)\s*\(")
+    step_re = re.compile(r"\btest\.step\s*\(\s*[`\"']([^`\"']+)")
+    for p in files:
+        text = p.read_text(encoding="utf-8", errors="replace")
+        methods.update(m.group(1) for m in method_re.finditer(text) if m.group(1) not in {"if", "for", "while", "switch"})
+        locators.update(m.group(1) for m in locator_re.finditer(text))
+        steps.update(m.group(1) for m in step_re.finditer(text))
+    return {"actual_files": actual_files, "actual_methods": sorted(methods), "actual_locators": sorted(locators), "actual_steps": sorted(steps)}
+
+
+def _agent_health() -> dict[str, Any]:
+    checks: dict[str, Any] = {}
+    proc = subprocess.run([sys.executable, "-m", "compileall", "-q", str(ROOT / "astra_cli"), str(ROOT / "qa_pipeline"), str(ROOT / "astra_eval")], capture_output=True, text=True)
+    checks["python_compile"] = {"ok": proc.returncode == 0, "stderr": proc.stderr[-1200:]}
+    required = ["setup.cmd", "configure.cmd", "generate.cmd", "rollback.cmd", "evaluation.cmd"]
+    checks["stable_wrappers"] = {"ok": all((ROOT / "scripts" / x).exists() for x in required), "required": required}
+    return {"ok": all(bool(x.get("ok")) for x in checks.values()), "checks": checks}
+
+
+def evaluate(*, framework: str, feature: str, handoff: str = "", source: str = "", golden: str = "", judge: str = "codex", standards: str = "none", model: str = "", threshold: float = 0.75, fail_on_threshold: bool = False, out_dir: str = "") -> dict[str, Any]:
+    framework_path = Path(framework).expanduser().resolve()
+    if not framework_path.exists(): raise FileNotFoundError(f"Framework does not exist: {framework_path}")
+    handoff_path = _find_handoff(feature, handoff)
+    payload = _load_json(handoff_path); result = _walk_result(payload)
+    files = _changed_paths(result, framework_path)
+    code_quality = scan_code_quality(files)
+    deterministic = {
+        "execution": execution_metrics(result.get("runtime_execution") or {}),
+        "architecture": architecture_metrics(result),
+        "code_quality": code_quality,
+        "safety": safety_metrics(result, code_quality),
+        "performance": performance_metrics(result),
+        "agent_health": _agent_health(),
+    }
+    if golden:
+        g = _load_json(Path(golden).expanduser().resolve())
+        deterministic["golden_precision_recall_f1"] = golden_overlap(g, _extract_actual_for_golden(result, files))
+
+    judge_result: dict[str, Any] = {}
+    if judge.lower() == "codex":
+        judge_result = codex_judge(
+            cwd=framework_path, feature=feature, reference_text=_reference_text(result, source),
+            generated_text=_read_files(files), framework_context=_framework_context(result), model=model,
+        )
+    elif judge.lower() not in {"none", "off", "deterministic"}:
+        raise ValueError("--judge must be codex or none. DeepEval/Ragas remain optional adapters and do not replace the default Codex judge.")
+
+    reference = _reference_text(result, source)
+    generated = _read_files(files)
+    framework_ctx = _framework_context(result)
+    standards_result: dict[str, Any] = {}
+    std = str(standards or "none").lower()
+    if std in {"deepeval", "both"}:
+        standards_result["deepeval"] = run_deepeval(
+            user_input=f"Evaluate Codegen feature {feature}", actual_output=generated, expected_output=reference,
+            retrieval_context=framework_ctx, model=model,
+        )
+    if std in {"ragas", "both"}:
+        standards_result["ragas"] = run_ragas(
+            user_input=f"Evaluate Codegen feature {feature}", actual_output=generated, expected_output=reference,
+            retrieval_context=framework_ctx, model=model,
+        )
+    if std not in {"none", "deepeval", "ragas", "both"}:
+        raise ValueError("--standards must be none, deepeval, ragas, or both")
+
+    aggregate = aggregate_score(deterministic, judge_result if judge_result.get("ok") else None)
+    passed_threshold = aggregate["score"] >= float(threshold)
+    report = {
+        "schema": "astraheal.codegen-evaluation/v1",
+        "generated_at": _now(), "feature": feature, "framework": str(framework_path),
+        "handoff": str(handoff_path.resolve()), "changed_files_evaluated": [str(p) for p in files],
+        "metrics": deterministic, "judge": judge_result,
+        "aggregate": {**aggregate, "threshold": float(threshold), "passed": passed_threshold},
+        "optional_adapters": {"availability": availability(), "deepeval": deepeval_note(), "ragas": ragas_note()},
+        "standards_results": standards_result,
+        "metric_definitions": {
+            "faithfulness": "Higher is better: generated behavior is supported by testcase/framework evidence.",
+            "correctness": "Higher is better: generated behavior accurately satisfies the reference intent.",
+            "hallucination": "Lower is better: fraction/severity of unsupported invented actions, locators, data assumptions, methods or assertions.",
+            "precision": "TP/(TP+FP): implemented actions/items that were actually required.",
+            "recall": "TP/(TP+FN): required actions/items that were successfully implemented.",
+            "f1": "Harmonic mean of precision and recall.",
+            "inference": "Codex evaluation/generation latency and execution latency where recorded.",
+        },
+    }
+    target = Path(out_dir).expanduser().resolve() if out_dir else ROOT / "artifacts" / "evaluation" / feature
+    report["artifacts"] = write_reports(target, report)
+    report["exit_code"] = 2 if fail_on_threshold and not passed_threshold else 0
+    return report
+
+
+def print_summary(report: dict[str, Any]) -> int:
+    metrics = report.get("metrics") or {}; judge = report.get("judge") or {}; aggregate = report.get("aggregate") or {}
+    execution = metrics.get("execution") or {}; cq = metrics.get("code_quality") or {}
+    print("")
+    print("AstraHeal Codegen Evaluation")
+    print("----------------------------")
+    print(f"Feature       : {report.get('feature')}")
+    print(f"Overall score : {aggregate.get('score')} (threshold {aggregate.get('threshold')})")
+    print(f"Evaluation    : {'PASS' if aggregate.get('passed') else 'NEEDS IMPROVEMENT'}")
+    print(f"Execution     : {execution.get('status')} | {execution.get('passed')} passed, {execution.get('failed')} failed, {execution.get('skipped')} skipped")
+    if judge.get("ok"):
+        print(f"Faithfulness  : {(judge.get('faithfulness') or {}).get('score')}")
+        print(f"Correctness   : {(judge.get('correctness') or {}).get('score')}")
+        print(f"Hallucination : {(judge.get('hallucination') or {}).get('score')} (lower is better)")
+        sc = judge.get("step_confusion") or {}
+        print(f"Precision     : {sc.get('precision')}")
+        print(f"Recall        : {sc.get('recall')}")
+        print(f"F1            : {sc.get('f1')}")
+    else:
+        print("Codex judge   : unavailable/skipped; deterministic metrics were still produced")
+    print(f"Locator score : {cq.get('locator_stability_score')}")
+    perf = metrics.get("performance") or {}
+    print(f"Inference     : {perf.get('codex_inference_seconds')}s generation (when recorded), {perf.get('execution_seconds')}s execution")
+    artifacts = report.get("artifacts") or {}
+    print(f"HTML report   : {artifacts.get('html')}")
+    print(f"JSON report   : {artifacts.get('json')}")
+    print(f"CSV metrics   : {artifacts.get('csv')}")
+    print("")
+    return int(report.get("exit_code") or 0)

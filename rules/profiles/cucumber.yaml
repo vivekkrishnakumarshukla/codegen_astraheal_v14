@@ -1,0 +1,36 @@
+schema_version: astraheal.framework-profile/v3
+name: cucumber-playwright
+priority: 700
+match:
+  runner_mode:
+    - cucumber_js
+    - hybrid
+architecture:
+  preserve_feature_root: true
+  preserve_step_definition_root: true
+  preserve_world_and_hooks: true
+  preserve_page_layer_when_present: true
+  preserve_existing_cucumber_config: true
+generation:
+  gherkin_step_order_is_source_of_truth: true
+  step_definitions_must_be_unique: true
+  reuse_existing_step_definitions_first: true
+  reuse_page_methods_from_steps_when_page_layer_exists: true
+  do_not_duplicate_locators_in_steps: true
+  do_not_add_cucumber_runtime_without_framework_approval: true
+quality_gates:
+  require_cucumber_dry_run: true
+  skip_playwright_list_before_mandatory_live_execution: true
+  playwright_list_for_diagnostics_or_no_live_execution: true
+  reject_ambiguous_or_undefined_generated_steps: true
+  preserve_cucumber_config_transpilation_contract: true
+  preserve_configured_feature_paths: true
+  preserve_configured_support_code_paths: true
+  preserve_existing_world_constructor: true
+  preserve_existing_hooks_lifecycle: true
+  forbid_parallel_feature_step_world_architecture: true
+  forbid_duplicate_cucumber_expressions: true
+  forbid_ungrounded_extra_scenarios: true
+  forbid_placeholder_business_content: true
+  scenario_title_or_id_must_map_to_normalized_source: true
+  world_hooks_change_requires_framework_approval: true

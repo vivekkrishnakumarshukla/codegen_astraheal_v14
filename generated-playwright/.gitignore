@@ -1,0 +1,4 @@
+
+# AstraHeal local authentication state (sensitive; never commit)
+.astraheal/auth/
+.astraheal/secrets/
